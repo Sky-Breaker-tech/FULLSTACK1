@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Student Registration</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #07080f;
+      --card: #0e0f1a;
+      --border: #1a1b2e;
+      --accent: #5b6af0;
+      --accent-glow: rgba(91,106,240,0.25);
+      --pink: #f06292;
+      --green: #4ade80;
+      --yellow: #fbbf24;
+      --text: #e2e4f0;
+      --muted: #565870;
+      --input-bg: #12131f;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+    }
+
+    /* Animated noise texture overlay */
+    body::after {
+      content: '';
+      position: fixed; inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none; z-index: 999; opacity: 0.4;
+    }
+
+    /* Grid background */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(91,106,240,0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(91,106,240,0.035) 1px, transparent 1px);
+      background-size: 50px 50px;
+      pointer-events: none;
+    }
+
+    /* Glowing blobs */
+    .blob { position: fixed; border-radius: 50%; filter: blur(100px); pointer-events: none; }
+    .blob1 { width:600px; height:600px; background:rgba(91,106,240,0.1); top:-200px; left:-200px; animation: blobMove 15s ease-in-out infinite alternate; }
+    .blob2 { width:400px; height:400px; background:rgba(240,98,146,0.07); bottom:-100px; right:-100px; animation: blobMove 18s ease-in-out infinite alternate-reverse; }
+    @keyframes blobMove { 0%{transform:translate(0,0);} 100%{transform:translate(40px,30px);} }
+
+    /* ── Page Layout ── */
+    .wrapper { position:relative; z-index:1; width:100%; max-width:660px; }
+
+    /* ── Top bar ── */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 2rem;
+      animation: slideDown 0.6s ease both;
+    }
+    .logo {
+      font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.1rem;
+      display: flex; align-items: center; gap: 8px; color: var(--text);
+      text-decoration: none;
+    }
+    .logo-dot { width:8px; height:8px; background:var(--accent); border-radius:50%; box-shadow: 0 0 10px var(--accent); animation: pulse 2s ease infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1);} 50%{opacity:0.5;transform:scale(0.8);} }
+
+    .step-indicator {
+      display: flex; gap: 6px; align-items: center;
+    }
+    .step {
+      width:28px; height:4px; border-radius:2px;
+      background: var(--border); transition: background 0.4s;
+    }
+    .step.active { background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+    .step.done   { background: var(--green); }
+
+    /* ── Heading ── */
+    .heading { margin-bottom: 2rem; animation: slideDown 0.6s ease 0.1s both; }
+    h1 {
+      font-family: 'Syne', sans-serif; font-size: clamp(1.9rem, 5vw, 3rem);
+      font-weight: 800; line-height: 1.1; letter-spacing: -0.03em;
+    }
+    h1 .line1 { display: block; color: var(--text); }
+    h1 .line2 {
+      display: block;
+      background: linear-gradient(90deg, var(--accent) 0%, var(--pink) 60%, var(--yellow) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .sub { margin-top: 0.6rem; color: var(--muted); font-size: 0.9rem; font-weight: 300; }
+
+    /* ── Card ── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 2.25rem;
+      position: relative; overflow: hidden;
+      box-shadow: 0 0 0 1px rgba(255,255,255,0.03), 0 30px 60px rgba(0,0,0,0.6);
+      animation: slideUp 0.6s ease 0.2s both;
+    }
+    .card::before {
+      content: ''; position: absolute; top:0; left:0; right:0; height:1px;
+      background: linear-gradient(90deg, transparent, var(--accent), var(--pink), var(--yellow), transparent);
+    }
+
+    @keyframes slideDown { from{opacity:0;transform:translateY(-16px);} to{opacity:1;transform:translateY(0);} }
+    @keyframes slideUp   { from{opacity:0;transform:translateY(16px);}  to{opacity:1;transform:translateY(0);} }
+
+    /* ── Form ── */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; }
+    .span2 { grid-column: 1 / -1; }
+
+    .field { display: flex; flex-direction: column; gap: 0.45rem; }
+
+    label {
+      font-size: 0.72rem; font-family: 'Syne', sans-serif;
+      font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--muted);
+    }
+    label .ast { color: var(--pink); margin-left: 2px; }
+
+    .input-box { position: relative; }
+
+    .ico {
+      position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+      font-size: 0.95rem; pointer-events: none; user-select: none;
+    }
+
+    input, select {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif; font-size: 0.93rem;
+      padding: 0.72rem 0.9rem 0.72rem 2.4rem;
+      outline: none;
+      transition: all 0.2s;
+      -webkit-appearance: none; appearance: none;
+    }
+    input::placeholder { color: #2e2f45; }
+    input:focus, select:focus {
+      border-color: var(--accent);
+      background: #0f1020;
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    select {
+      cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23565870'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      padding-right: 2.5rem;
+    }
+    select option { background: #12131f; }
+
+    /* Section divider */
+    .sect-label {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 0.68rem; font-family: 'Syne', sans-serif;
+      font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--muted); grid-column: 1/-1; margin: 0.3rem 0 0;
+    }
+    .sect-label::after { content:''; flex:1; height:1px; background:var(--border); }
+
+    /* Submit */
+    .submit-btn {
+      width: 100%; padding: 0.95rem;
+      background: linear-gradient(135deg, var(--accent) 0%, #7c8af7 100%);
+      border: none; border-radius: 12px;
+      color: #fff; font-family: 'Syne', sans-serif;
+      font-size: 0.97rem; font-weight: 700; letter-spacing: 0.05em;
+      cursor: pointer;
+      box-shadow: 0 4px 20px var(--accent-glow), 0 1px 0 rgba(255,255,255,0.1) inset;
+      transition: transform 0.18s, box-shadow 0.18s, opacity 0.18s;
+      position: relative; overflow: hidden;
+    }
+    .submit-btn::before {
+      content: '';
+      position: absolute; top: 0; left: -100%; width: 60%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.12), transparent);
+      transition: left 0.5s;
+    }
+    .submit-btn:hover::before { left: 150%; }
+    .submit-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 30px var(--accent-glow); }
+    .submit-btn:active { transform: translateY(0); }
+    .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+    /* Toast notification */
+    .toast {
+      position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%) translateY(20px);
+      padding: 0.8rem 1.5rem; border-radius: 12px;
+      font-family: 'Syne', sans-serif; font-size: 0.88rem; font-weight: 600;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.3s, transform 0.3s;
+      z-index: 1000; white-space: nowrap;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.success { background: rgba(74,222,128,0.15); border: 1px solid rgba(74,222,128,0.3); color: var(--green); }
+    .toast.error   { background: rgba(240,98,146,0.15); border: 1px solid rgba(240,98,146,0.3); color: var(--pink); }
+    .toast.info    { background: rgba(91,106,240,0.15); border: 1px solid rgba(91,106,240,0.3); color: #a0aaff; }
+
+    /* Success state */
+    .success-screen {
+      display: none;
+      flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 3rem 1rem;
+    }
+    .success-screen.show { display: flex; animation: slideUp 0.5s ease both; }
+
+    .checkmark {
+      width: 72px; height: 72px; border-radius: 50%;
+      background: rgba(74,222,128,0.12);
+      border: 2px solid var(--green);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.8rem; margin-bottom: 1.5rem;
+      box-shadow: 0 0 30px rgba(74,222,128,0.25);
+      animation: popIn 0.5s cubic-bezier(0.34,1.56,0.64,1) both;
+    }
+    @keyframes popIn { from{transform:scale(0);opacity:0;} to{transform:scale(1);opacity:1;} }
+
+    .success-title {
+      font-family: 'Syne', sans-serif; font-size: 1.6rem; font-weight: 800;
+      background: linear-gradient(135deg, var(--green), var(--accent));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+      margin-bottom: 0.5rem;
+    }
+    .success-sub { color: var(--muted); font-size: 0.9rem; line-height: 1.6; margin-bottom: 2rem; }
+    .success-id {
+      background: var(--input-bg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 0.5rem 1.2rem;
+      font-family: 'Syne', sans-serif; font-size: 0.8rem; color: var(--accent);
+      letter-spacing: 0.08em; margin-bottom: 2rem;
+    }
+
+    .btn-group { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+    .btn-ghost {
+      padding: 0.6rem 1.4rem; border: 1px solid var(--border);
+      background: transparent; color: var(--text); border-radius: 9px;
+      cursor: pointer; font-family: 'Syne', sans-serif; font-size: 0.85rem; font-weight: 600;
+      transition: all 0.2s;
+    }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-glow); }
+
+    /* View students panel */
+    .view-section { margin-top: 2rem; animation: slideUp 0.6s ease 0.3s both; }
+    .view-btn {
+      width: 100%; padding: 0.7rem;
+      background: transparent; border: 1px solid var(--border);
+      color: var(--muted); border-radius: 10px;
+      font-family: 'Syne', sans-serif; font-size: 0.83rem; font-weight: 600;
+      cursor: pointer; transition: all 0.2s; letter-spacing: 0.05em;
+    }
+    .view-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Table */
+    .table-wrap {
+      margin-top: 1.2rem; background: var(--card);
+      border: 1px solid var(--border); border-radius: 16px;
+      overflow: hidden; display: none;
+      animation: slideUp 0.4s ease both;
+    }
+    .table-wrap.show { display: block; }
+
+    .table-head {
+      padding: 1rem 1.25rem; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .table-head span { font-family:'Syne',sans-serif; font-size:0.8rem; font-weight:700; color:var(--muted); letter-spacing:0.08em; text-transform:uppercase; }
+    .count-badge { background: var(--accent-glow); color: #a0aaff; border-radius: 6px; padding: 2px 10px; font-size: 0.75rem; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th {
+      padding: 0.6rem 1rem; text-align: left;
+      font-family: 'Syne', sans-serif; font-size: 0.7rem; font-weight: 700;
+      letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+    td { padding: 0.75rem 1rem; border-bottom: 1px solid rgba(26,27,46,0.6); }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(91,106,240,0.04); }
+
+    .dept-tag {
+      display: inline-block; padding: 2px 8px; border-radius: 5px;
+      font-size: 0.72rem; font-family: 'Syne', sans-serif; font-weight: 700;
+      background: var(--accent-glow); color: #a0aaff; letter-spacing: 0.05em;
+    }
+
+    .empty-state { padding: 2rem; text-align: center; color: var(--muted); font-size: 0.88rem; }
+
+    /* Footer */
+    .footer { margin-top: 1.5rem; text-align: center; color: var(--muted); font-size: 0.78rem; animation: slideUp 0.6s ease 0.4s both; }
+    .footer span { color: var(--accent); }
+
+    @media(max-width:520px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .span2 { grid-column: 1; }
+      .card { padding: 1.5rem 1.1rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="blob blob1"></div>
+  <div class="blob blob2"></div>
+
+  <div class="wrapper">
+
+    <!-- Top bar -->
+    <div class="topbar">
+      <a class="logo" href="#"><div class="logo-dot"></div>EduPortal</a>
+      <div class="step-indicator">
+        <div class="step active" id="s1"></div>
+        <div class="step" id="s2"></div>
+        <div class="step" id="s3"></div>
+      </div>
+    </div>
+
+    <!-- Heading -->
+    <div class="heading">
+      <h1><span class="line1">Student</span><span class="line2">Registration</span></h1>
+      <p class="sub">Complete the form below to enroll in your department.</p>
+    </div>
+
+    <!-- Card -->
+    <div class="card">
+
+      <!-- Success screen (hidden initially) -->
+      <div class="success-screen" id="successScreen">
+        <div class="checkmark">✓</div>
+        <div class="success-title">You're In! 🎉</div>
+        <p class="success-sub">Registration complete. Your details have been<br/>saved to the database successfully.</p>
+        <div class="success-id" id="studentIdBadge">STUDENT ID: —</div>
+        <div class="btn-group">
+          <button class="btn-ghost" onclick="resetForm()">＋ Register Another</button>
+          <button class="btn-ghost" onclick="loadStudents()">📋 View All Students</button>
+        </div>
+      </div>
+
+      <!-- Form -->
+      <form id="regForm" onsubmit="submitForm(event)">
+        <div class="form-grid">
+
+          <!-- Name -->
+          <div class="field">
+            <label>Full Name <span class="ast">*</span></label>
+            <div class="input-box">
+              <span class="ico">👤</span>
+              <input type="text" name="name" placeholder="e.g. Arjun Sharma" required minlength="3"/>
+            </div>
+          </div>
+
+          <!-- Email -->
+          <div class="field">
+            <label>Email <span class="ast">*</span></label>
+            <div class="input-box">
+              <span class="ico">✉️</span>
+              <input type="email" name="email" placeholder="you@college.edu" required/>
+            </div>
+          </div>
+
+          <!-- DOB -->
+          <div class="field">
+            <label>Date of Birth <span class="ast">*</span></label>
+            <div class="input-box">
+              <span class="ico">📅</span>
+              <input type="date" name="dob" id="dobInput" required/>
+            </div>
+          </div>
+
+          <!-- Phone -->
+          <div class="field">
+            <label>Phone <span class="ast">*</span></label>
+            <div class="input-box">
+              <span class="ico">📞</span>
+              <input type="tel" name="phone" placeholder="10-digit number" pattern="[0-9]{10}" maxlength="10" required/>
+            </div>
+          </div>
+
+          <!-- Department -->
+          <div class="field span2">
+            <div class="sect-label">Academic Details</div>
+          </div>
+
+          <div class="field span2">
+            <label>Department <span class="ast">*</span></label>
+            <div class="input-box">
+              <span class="ico">🏛️</span>
+              <select name="department" required>
+                <option value="" disabled selected>— Select your department —</option>
+                <option value="CSE">Computer Science &amp; Engineering</option>
+                <option value="ECE">Electronics &amp; Communication</option>
+                <option value="ME">Mechanical Engineering</option>
+                <option value="CE">Civil Engineering</option>
+                <option value="IT">Information Technology</option>
+                <option value="EEE">Electrical &amp; Electronics</option>
+                <option value="AIDS">AI &amp; Data Science</option>
+                <option value="MBA">Master of Business Administration</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Submit -->
+          <div class="span2">
+            <button type="submit" class="submit-btn" id="submitBtn">
+              Complete Registration →
+            </button>
+          </div>
+
+        </div>
+      </form>
+
+    </div><!-- /card -->
+
+    <!-- View Students -->
+    <div class="view-section">
+      <button class="view-btn" onclick="toggleStudents()">📋 View Registered Students</button>
+      <div class="table-wrap" id="tableWrap">
+        <div class="table-head">
+          <span>All Students</span>
+          <span class="count-badge" id="countBadge">0 records</span>
+        </div>
+        <div id="tableBody"></div>
+      </div>
+    </div>
+
+    <p class="footer">Powered by <span>Node.js · Express · MySQL</span></p>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // DOB max
+    const dob = document.getElementById('dobInput');
+    const mx = new Date(); mx.setFullYear(mx.getFullYear() - 15);
+    dob.max = mx.toISOString().split('T')[0];
+    dob.min = '1975-01-01';
+
+    // Phone — digits only
+    document.querySelector('input[name="phone"]').addEventListener('input', function(){
+      this.value = this.value.replace(/\D/g,'').slice(0,10);
+    });
+
+    // Steps
+    function setStep(n) {
+      [1,2,3].forEach(i => {
+        const el = document.getElementById('s'+i);
+        el.className = 'step' + (i < n ? ' done' : i === n ? ' active' : '');
+      });
+    }
+
+    // Toast
+    function showToast(msg, type='info', duration=3500) {
+      const t = document.getElementById('toast');
+      const icons = { success:'✅', error:'❌', info:'ℹ️' };
+      t.textContent = icons[type] + ' ' + msg;
+      t.className = 'toast ' + type + ' show';
+      setTimeout(() => t.classList.remove('show'), duration);
+    }
+
+    // Submit form
+    async function submitForm(e) {
+      e.preventDefault();
+      const form = document.getElementById('regForm');
+      const btn  = document.getElementById('submitBtn');
+
+      btn.disabled = true;
+      btn.textContent = 'Registering...';
+      setStep(2);
+
+      const data = new FormData(form);
+      const body = new URLSearchParams(data);
+
+      try {
+        const res  = await fetch('/register', { method: 'POST', body });
+        const json = await res.json();
+
+        if (json.success) {
+          setStep(3);
+          document.getElementById('studentIdBadge').textContent = 'STUDENT ID: #' + json.id;
+          form.style.display = 'none';
+          document.getElementById('successScreen').classList.add('show');
+          showToast(json.message, 'success');
+        } else {
+          showToast(json.message, 'error');
+          btn.disabled = false;
+          btn.textContent = 'Complete Registration →';
+          setStep(1);
+        }
+      } catch(err) {
+        showToast('Cannot reach server. Is it running?', 'error');
+        btn.disabled = false;
+        btn.textContent = 'Complete Registration →';
+        setStep(1);
+      }
+    }
+
+    // Reset form
+    function resetForm() {
+      document.getElementById('regForm').reset();
+      document.getElementById('regForm').style.display = 'block';
+      document.getElementById('successScreen').classList.remove('show');
+      document.getElementById('submitBtn').disabled = false;
+      document.getElementById('submitBtn').textContent = 'Complete Registration →';
+      setStep(1);
+    }
+
+    // View students
+    let tableVisible = false;
+    function toggleStudents() {
+      const wrap = document.getElementById('tableWrap');
+      if (!tableVisible) { loadStudents(); tableVisible = true; }
+      else { wrap.classList.toggle('show'); }
+    }
+
+    async function loadStudents() {
+      const wrap = document.getElementById('tableWrap');
+      const body = document.getElementById('tableBody');
+      wrap.classList.add('show');
+
+      try {
+        const res  = await fetch('/students');
+        const rows = await res.json();
+
+        document.getElementById('countBadge').textContent = rows.length + ' record' + (rows.length !== 1 ? 's' : '');
+
+        if (!rows.length) {
+          body.innerHTML = '<div class="empty-state">No students registered yet.</div>';
+          return;
+        }
+
+        body.innerHTML = `
+          <table>
+            <thead><tr>
+              <th>ID</th><th>Name</th><th>Email</th>
+              <th>DOB</th><th>Dept</th><th>Phone</th>
+            </tr></thead>
+            <tbody>
+              ${rows.map(r => `
+                <tr>
+                  <td>#${r.id}</td>
+                  <td>${r.name}</td>
+                  <td>${r.email}</td>
+                  <td>${r.dob ? r.dob.split('T')[0] : ''}</td>
+                  <td><span class="dept-tag">${r.department}</span></td>
+                  <td>${r.phone}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>`;
+      } catch(e) {
+        body.innerHTML = '<div class="empty-state">⚠️ Could not load data. Is the server running?</div>';
+      }
+    }
+  </script>
+</body>
+</html>
